@@ -66,6 +66,17 @@ same drawing task.
 - `repatch_open_skydive.py --check`: 12/12 OK; byte-exact replay from pristine 0.6.3 sources.
 - Rollback: copy `originals-0.6.3/` (7 files) back over the install.
 
+## Local model under test & speed
+
+- Model: `qwen4-35b-a3b-gsq-iq3s-uncensored-nocvec` (Qwen4-35B-A3B, GSQ-RCO IQ3_S, no control
+  vector; Strata engine, 16384 context, vision max_tokens 1024).
+- Measured: prefill ~1.2k tok/s (1030-token prompt, TTFT 0.87 s); decode ~141 tok/s
+  (thinking off), ~156-165 tok/s with thinking on.
+- Voice: offline ASR (sherpa-onnx streaming zipformer zh-en int8, CPU 2 threads) transcribed
+  5.0 s of synthesized speech in 929 ms with fully correct command semantics. The live
+  microphone loop was NOT verified on this rig (speaker output is not acoustically coupled
+  to the USB microphone); post-ASR command handling is the same path as text, which is verified.
+
 ## Attribution & license
 
 Developed and tested with **DeepSeek V4.1 Flash (1214)** and **Qwen4 Max**; local-model

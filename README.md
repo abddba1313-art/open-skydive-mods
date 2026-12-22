@@ -219,4 +219,11 @@ python -I -X utf8 repatch_open_skydive.py --check <app_dir>  :: 对指定目录�
 - 取证：`local-wps-drive1.log`、`open-skydive-local-wps1.log`、`qwen4max-tap/`（wps1 散件）；WPS 窗口 PrintWindow 抓取 `%TEMP%\grab_wps_window.py`。
 - 结论：中文长文本输入（clipboard/type）与 UIA 回读在 WPS 上工作正常；本机模型能完成办公写作类任务，字数精度是其弱项。
 
-详细文档：`D:\Strata\longctx-proxy-2.9\longctx-文档总汇.md` §9.50–9.70。
+## 十八、语音输入实测 + 本机模型型号与速度（2026-12-22）
+
+- **被测本机模型型号**：`qwen4-35b-a3b-gsq-iq3s-uncensored-nocvec`（Qwen4-35B-A3B，GSQ-RCO **IQ3_S** 量化、去 cvec，Strata 引擎 8080，config `strata-qwen4-gsq-iq3s-16k-conc8-nocvec.json`，上下文 16384，vision max_tokens 1024）。
+- **速度实测**（受控探针，2026-12-22）：prefill ≈ **1.2k tok/s**（1030 tok prompt，TTFT 0.87 s）；decode ≈ **141 tok/s**（关思考）；开思考历史日志 ≈156–165 tok/s。
+- **语音链路**：离线 ASR（sherpa-onnx streaming zipformer zh-en int8，CPU 2 线程）对 SAPI 合成语音 5.0 s 识别耗时 **929 ms**，转写「用 Windows 十一自带画板画一个简笔画机器人」——语义与指令完全一致（仅数字读法差异）。**活体麦克风回路未验证**：本机扬声器播放未被 USB 麦克风拾取（无声学耦合），Open Skydive 停留"录音中"无转写；ASR 之后与文本指令同路（文本路已验证）。
+- 取证：`local-voice-drive1.log`、`open-skydive-local-voice1.log`、`voice_task.wav`、`%TEMP%\asr_offline.mjs`、`%TEMP%\probe_speed.py`。
+
+详细文档：`D:\Strata\longctx-proxy-2.9\longctx-文档总汇.md` §9.50–9.71。
