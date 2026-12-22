@@ -1449,6 +1449,12 @@ const turns = new SpeechTurns({
       if (['revise', 'pause', 'stop', 'resume'].includes(route) && (!task || task !== session.task))
         return 'unknown'
       if (route === 'resume' && session.state.phase !== 'paused') return 'unknown'
+      // patched (5.2.7z10 voice fallback): weak/local decision models often fail the
+      // speech verdict (complete != ready), which routed every final utterance to
+      // 'unknown' and never submitted. A complete, non-cancelled final command must
+      // still commit; partials keep the debounce behaviour.
+      if (route === 'unknown' && final && !unfinished(text) && !cancelled(text) && !awaitingReplacement(text))
+        return 'command'
       return route
     }
   },

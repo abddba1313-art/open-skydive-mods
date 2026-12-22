@@ -226,4 +226,12 @@ python -I -X utf8 repatch_open_skydive.py --check <app_dir>  :: 对指定目录�
 - **语音链路**：离线 ASR（sherpa-onnx streaming zipformer zh-en int8，CPU 2 线程）对 SAPI 合成语音 5.0 s 识别耗时 **929 ms**，转写「用 Windows 十一自带画板画一个简笔画机器人」——语义与指令完全一致（仅数字读法差异）。**活体麦克风回路未验证**：本机扬声器播放未被 USB 麦克风拾取（无声学耦合），Open Skydive 停留"录音中"无转写；ASR 之后与文本指令同路（文本路已验证）。
 - 取证：`local-voice-drive1.log`、`open-skydive-local-voice1.log`、`voice_task.wav`、`%TEMP%\asr_offline.mjs`、`%TEMP%\probe_speed.py`。
 
-详细文档：`D:\Strata\longctx-proxy-2.9\longctx-文档总汇.md` §9.50–9.71。
+## 十九、语音兜底补丁 13 + .env 固化 + 快捷方式只启动本体（2026-12-22 晚）
+
+- **补丁 13（`repatch_09_voice_fallback.json`，5.2.7z10，`desktop/main.mjs`）**：fast 档语音先过判定模型（fastDecider=主模型），本地/弱模型判不出 `complete:'ready'` → routeSpeech 回 `unknown` → 只提示"请再说一遍"、**永不提交**。兜底：`route==='unknown' && final && !unfinished && !cancelled && !awaitingReplacement` → 直接 `'command'` 提交；partials 保持 debounce。**用户真实麦克风实测语音输入成功**。
+- **`.env` 固化**：app 持久配置 = `resources/app/.env`（`loadConfig`：env 覆盖 .env）。桌面快捷方式按用户要求只启动 exe 本体、不带环境变量 →  previously 链路断。已写 `D:\Open Skydive\resources\app\.env`（chat/8082/nocvec/UI 卡地址；不含 WS hub 以免 hub 未起时失败），模板 `tools/open-skydive.env.template`。**升级 app 会覆盖 .env，需重放模板**。
+- 桌面快捷方式 `Open Skydive.lnk` → 仅 `D:\Open Skydive\Open Skydive.exe`。
+- 注入式语音测试的坑（harness 侧，非 app bug）：WebAudio 节点须挂 window 引用否则被回收 → track ended → `media.mjs track.onended → mic false` 静默关麦；合成流须 16 kHz 且 WAV 后接静音循环才能触发 VAD endpoint。
+- 停机交接：8082/8084/9333/8086 曾全停交用户手动；用户自启 8080(24892)+8082(29228)；8082→8080 探针 OK。
+
+详细文档：`D:\Strata\longctx-proxy-2.9\longctx-文档总汇.md` §9.50–9.72。
