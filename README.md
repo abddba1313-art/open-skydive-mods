@@ -245,8 +245,8 @@ python -I -X utf8 repatch_open_skydive.py --check <app_dir>  :: 对指定目录�
 ## 二十一、补丁 17：治"话说一半就执行"（5.2.7z13，2026-12-22 深夜）
 
 - 根因：VAD/endpoint 静音阈值太短（minSilence 0.45/0.6 s、endpointSilence 0.4/0.55 s），说话稍一停顿就切出"半句 final"；补丁 13 兜底把半句当完整指令提交执行。设置里边说边规划/逐句执行均关，排除该特性。
-- 修法（`repatch_12_endpoint_patience.json`）：① `desktop/speech.mjs` 静音阈值放宽到 0.9/1.1 s（VAD 与 endpoint 同步）；② `desktop/duplex.mjs` 最终句若**不含任何动作动词**（打开/画/输入/点击/…open/click/type/…）视为未说完，挂 prefix 等待后续拼接，不提交。
+- 修法（`repatch_12_endpoint_patience.json`）：① `desktop/speech.mjs` 静音阈值放宽到 0.9/1.1 s（VAD 与 endpoint 同步）；② `desktop/duplex.mjs` **endpoint 最终句一律先挂 2 s**（5.2.7z14，取代 z13 的动词闸门——动词闸门挡不住含动词的半句）：期间继续说话则 prefix 拼接续句，静默满 2 s 才提交整句；停止/暂停类本地控制仍立即执行。
 - 回归 18+13+3 全过；repatch 重放与现网逐字一致；`--check` ALL OK；快照 speech/duplex 同步。
-- 代价：停顿容忍变长，指令响应比原来慢约 0.5 s；连续语速不受影响。
+- 代价：指令在说完后约 2 s 才提交（换取不切半句）；连续语速不受影响。
 
 详细文档：`D:\Strata\longctx-proxy-2.9\longctx-文档总汇.md` §9.50–9.74。

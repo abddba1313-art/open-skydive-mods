@@ -267,16 +267,7 @@ export class SpeechTurns {
       return
     }
     const waitingRepair = turn.flow ? turn.flow.awaitingReplacement(text) : awaitingReplacement(text)
-    // patched (5.2.7z13 half-utterance gate): an ASR endpoint can fire at a brief
-    // hesitation; a final without any command verb is not a complete instruction.
-    // Hold it as a prefix and concatenate the continuation instead of executing half.
-    const verblessFinal =
-      final &&
-      turn.assess &&
-      !localControl(text) &&
-      !cancelled(text) &&
-      !/打开|启动|画|绘|输入|键入|写|填写|点击|点一下|单击|双击|右击|拖动|拖拽|滚动|保存|另存|发送|搜索|查找|计算|切换|选择|选中|关闭|退出|复制|粘贴|删除|新建|创建|播放|暂停|继续|停止|open|click|type|write|draw|search|save|send|scroll|drag|select|switch|close|copy|paste|delete|create|play|pause|stop|resume|calculate/i.test(text)
-    if (waitingRepair || (turn.draft && unfinished(text)) || verblessFinal) {
+    if (waitingRepair || (turn.draft && unfinished(text))) {
       turn.prefix = text.replace(/[。.!！]$/, '')
       // The endpoint can revise the last partial. Retire its verdict and
       // debounce before waiting for the rest of the same utterance.
@@ -290,6 +281,22 @@ export class SpeechTurns {
         this.reset()
         this.incomplete?.(turn)
       }, 1200)
+      return
+    }
+    // patched (5.2.7z14 commit patience): ASR endpoint finals are provisional —
+    // a brief hesitation must not execute half a sentence. Hold 2 s; if speech
+    // resumes the prefix rejoins the continuation, otherwise commit the whole.
+    // Stop/pause-style local controls still commit immediately.
+    if (final && turn.assess && !localControl(text) && !cancelled(text)) {
+      turn.prefix = text.replace(/[。.!！]$/, '')
+      turn.decision?.abort()
+      turn.assessmentText = undefined
+      turn.assessmentAccepted = false
+      clearTimeout(turn.wait)
+      turn.wait = setTimeout(() => {
+        if (turn !== this.current || turn.committed) return
+        this.finish(turn, turn.prefix)
+      }, 2000)
       return
     }
     this.finish(turn, text)
