@@ -226,27 +226,18 @@ python -I -X utf8 repatch_open_skydive.py --check <app_dir>  :: 对指定目录�
 - **语音链路**：离线 ASR（sherpa-onnx streaming zipformer zh-en int8，CPU 2 线程）对 SAPI 合成语音 5.0 s 识别耗时 **929 ms**，转写「用 Windows 十一自带画板画一个简笔画机器人」——语义与指令完全一致（仅数字读法差异）。**活体麦克风回路未验证**：本机扬声器播放未被 USB 麦克风拾取（无声学耦合），Open Skydive 停留"录音中"无转写；ASR 之后与文本指令同路（文本路已验证）。
 - 取证：`local-voice-drive1.log`、`open-skydive-local-voice1.log`、`voice_task.wav`、`%TEMP%\asr_offline.mjs`、`%TEMP%\probe_speed.py`。
 
-## 十九、语音兜底补丁 13 + .env 固化 + 快捷方式只启动本体（2026-12-22 晚）
+## 十九、语音绕行补丁 13–18 已撤回（2026-12-22 深夜）
 
-- **补丁 13（`repatch_09_voice_fallback.json`，5.2.7z10，`desktop/main.mjs`）**：fast 档语音先过判定模型（fastDecider=主模型），本地/弱模型判不出 `complete:'ready'` → routeSpeech 回 `unknown` → 只提示"请再说一遍"、**永不提交**。兜底：`route==='unknown' && final && !unfinished && !cancelled && !awaitingReplacement` → 直接 `'command'` 提交；partials 保持 debounce。**用户真实麦克风实测语音输入成功**。
-- **`.env` 固化**：app 持久配置 = `resources/app/.env`（`loadConfig`：env 覆盖 .env）。桌面快捷方式按用户要求只启动 exe 本体、不带环境变量 →  previously 链路断。已写 `D:\Open Skydive\resources\app\.env`（chat/8082/nocvec/UI 卡地址；不含 WS hub 以免 hub 未起时失败），模板 `tools/open-skydive.env.template`。**升级 app 会覆盖 .env，需重放模板**。
-- 桌面快捷方式 `Open Skydive.lnk` → 仅 `D:\Open Skydive\Open Skydive.exe`。
-- 注入式语音测试的坑（harness 侧，非 app bug）：WebAudio 节点须挂 window 引用否则被回收 → track ended → `media.mjs track.onended → mic false` 静默关麦；合成流须 16 kHz 且 WAV 后接静音循环才能触发 VAD endpoint。
-- 停机交接：8082/8084/9333/8086 曾全停交用户手动；用户自启 8080(24892)+8082(29228)；8082→8080 探针 OK。
+- 补丁 13（语音判定 unknown 兜底提交）、14（worklet 回退）、15（帧龄 120→600 ms）、16（判定 3.5 s 上限）、17（VAD 静音 0.9/1.1 s）、18（最终句挂 2 s 拼接）都是**没有可靠决策模型时的绕行**：一旦 dual 决策模型（deepseek 或本地模型）正常工作，这些兜底反而会绕过语义判定/拖慢响应。
+- 已全部从本地 app 撤回（用 `.bak-pre-527z10/11/12/13/14` 还原），`repatch_09..12` JSON 与快照文件已删；`repatch_open_skydive.py --check` 回到 12 项 ALL OK。**PR #215 只含补丁 1–12（通用/链路类），13–18 从未进过 PR。**
+- 公共侧只保留：`.env` 固化（模板 `tools/open-skydive.env.deepseek`）、桌面快捷方式仅启动 exe 本体、`tools/decision_adapter.py`（/v1/decisions 适配，可选）。
 
-## 二十、语音稳健性补丁 14/15/16（5.2.7z11/z12，2026-12-22 晚）
+## 二十、方案 1（全 deepseek：任务 + 决策）与方案 2（本地决策模型）
 
-- **补丁 14（`repatch_10_mic_frame.json`，`ui/media.mjs`）**：`audioWorklet.addModule` 失败会直接断麦 → try/catch 回退 `ScriptProcessorNode(4096)`，麦克风管线不再因 worklet 加载失败而死。
-- **补丁 15（同 JSON，`desktop/visual-stream.mjs`）**：截图帧龄上限 120 ms→600 ms、read 重试 2→4 次；治"屏幕帧已过期，请重新下令"（提交瞬间前台闪变即拒动作）。输入后屏障（`after=`）不变，不会拿输入前旧帧。
-- **补丁 16（`repatch_11_verdict_timeout.json`，`desktop/main.mjs`）**：语音判定模型往返加 3.5 s 上限（Promise.race），超时/抛错回 null → 走补丁 13 的完整最终语句兜底；治本地模型思考 10–20 s 导致判定 abort→"指令不完整"丢指令。
-- 回归 18+13+3 全过；repatch 重放与现网逐字一致；`--check` ALL OK。
-- **任务中插话（barge-in）现状**：能打断任务但是否接管提交尚未验证成功；复测受背景任务过快结束/模型瞬断干扰。速度=适中（fastDecision 关）时语音不走判定模型、直接提交，是插话的推荐配置；fast 档依赖补丁 16 兜底。验证日志 `local-barge-drive1..5.log`。
+- **方案 1（当前生效）**：`D:\Open Skydive
+esourcespp\.env` → `CHAT_MODEL=deepseek-flash`（经 longctx 8082 → api.deepseek.com，`reasoning_effort:none`）、`SKYDIVE_DUAL_DECIDER=planner`、`VALEN_DISABLED=1`、`SKYDIVE_UI_CARD_URL=http://127.0.0.1:8082/desk/card`。单脑（默认）任务用 deepseek；双脑时复核/决策也用同一 deepseek（planner 模式，官方支持的"同一规划模型独立复核"）。
+- **`decisions` 协议（自定义决策模型）的限制**：Open Skydive 的 `decisions` provider 需要兼容 `/v1/decisions` 的选择题 + **定位框（bbox）** 协议。`tools/decision_adapter.py` 已实现 adapter（127.0.0.1:8088 → longctx 8082），选择题正常（deepseek 0.6–1.0 s/题），但 **bbox 题 deepseek 返回全 0（不是定位模型）→ 双脑定位失败 → `界面持续变化` 循环**；双脑 + `planner` 实测也报"未能确认目标变化"。→ 当前用**单脑 + deepseek-flash**（与之前所有成功的 deepseek 测试同配置）。
+- **方案 2（本地决策模型，待试）**：同一 `decision_adapter.py` 把 `model` 换成 `qwen4-35b-a3b-gsq-iq3s-uncensored-nocvec`（经 8082→本机 8080 Strata，GPU: backend=hip / gpu=1 / RX 7900 XT）即可；实测本地模型跑选择题 0.4 s（需 `chat_template_kwargs.enable_thinking=false` 关思考，adapter 可加）。限制同上：bbox 题不支持。模板：`tools/open-skydive.env.local-decision`。
+- 环境顺带修复：longctx GUI 用 `python_path.txt` 的 venv 启动 8082 → 该 venv 缺 comtypes/uiautomation/PIL → UIA 卡为空（`[ui-card] uiautomation unavailable: No module named 'comtypes'`）。已给 venv 装 comtypes/uiautomation/pillow，`/desk/card` 恢复返回 44+ 控件。
 
-## 二十一、补丁 17：治"话说一半就执行"（5.2.7z13，2026-12-22 深夜）
-
-- 根因：VAD/endpoint 静音阈值太短（minSilence 0.45/0.6 s、endpointSilence 0.4/0.55 s），说话稍一停顿就切出"半句 final"；补丁 13 兜底把半句当完整指令提交执行。设置里边说边规划/逐句执行均关，排除该特性。
-- 修法（`repatch_12_endpoint_patience.json`）：① `desktop/speech.mjs` 静音阈值放宽到 0.9/1.1 s（VAD 与 endpoint 同步）；② `desktop/duplex.mjs` **endpoint 最终句一律先挂 2 s**（5.2.7z14，取代 z13 的动词闸门——动词闸门挡不住含动词的半句）：期间继续说话则 prefix 拼接续句，静默满 2 s 才提交整句；停止/暂停类本地控制仍立即执行。
-- 回归 18+13+3 全过；repatch 重放与现网逐字一致；`--check` ALL OK；快照 speech/duplex 同步。
-- 代价：指令在说完后约 2 s 才提交（换取不切半句）；连续语速不受影响。
-
-详细文档：`D:\Strata\longctx-proxy-2.9\longctx-文档总汇.md` §9.50–9.74。
+详细文档：`D:\Strata\longctx-proxy-2.9\longctx-文档总汇.md` §9.50–9.75。
