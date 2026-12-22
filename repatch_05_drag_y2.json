@@ -1,0 +1,34 @@
+{
+ "patches": [
+  {
+   "name": "actions drag 终点键容错（x2 后的重复 y 改回 y2，5.2.7z3）",
+   "file": "src/actions.mjs",
+   "marker": "patched (5.2.7z3 drag y2)",
+   "repls": [
+    [
+     "function number(n, min = 0, max = 1000) {\n  if (!Number.isFinite(n) || n < min || n > max) throw Error('动作坐标或数值超出范围')\n  return Math.round(n)\n}",
+     "function number(n, min = 0, max = 1000) {\n  if (!Number.isFinite(n) || n < min || n > max) throw Error('动作坐标或数值超出范围')\n  return Math.round(n)\n}\n// patched (5.2.7z3 drag y2): some models (qwen4-max non-thinking) write the drag\n// end as a second \"y\" key instead of \"y2\"; JSON.parse then drops y2 and action()\n// throws out-of-range on number(undefined). Rename a \"y\" key directly after\n// \"x2\":<number> back to \"y2\" before parsing. Well-formed x2/y2 pairs never match.\nexport function fixDragEndKey(s) {\n  return s.replace(/(\"x2\"\\s*:\\s*-?\\d+(?:\\.\\d+)?\\s*,\\s*)\"y\"(\\s*:)/g, '$1\"y2\"$2')\n}"
+    ],
+    [
+     "  let data\n  try {\n    data = JSON.parse(raw)\n  } catch {\n    throw Error('模型没有返回有效的 JSON 动作，已停止')\n  }",
+     "  let data\n  try {\n    data = JSON.parse(fixDragEndKey(raw))\n  } catch {\n    throw Error('模型没有返回有效的 JSON 动作，已停止')\n  }"
+    ]
+   ]
+  },
+  {
+   "name": "action-stream 流式解析同容错（5.2.7z3）",
+   "file": "desktop/action-stream.mjs",
+   "marker": "patched (5.2.7z3 drag y2)",
+   "repls": [
+    [
+     "import { axTarget, delay, modelAction, visibleOnly } from '../src/actions.mjs'",
+     "import { axTarget, delay, fixDragEndKey, modelAction, visibleOnly } from '../src/actions.mjs'"
+    ],
+    [
+     "        let raw\n        try {\n          raw = JSON.parse(text.slice(start, end))\n        } catch {\n          invalid()\n        }",
+     "        let raw\n        try {\n          // patched (5.2.7z3 drag y2): tolerate a duplicated \"y\" end key (see fixDragEndKey).\n          raw = JSON.parse(fixDragEndKey(text.slice(start, end)))\n        } catch {\n          invalid()\n        }"
+    ]
+   ]
+  }
+ ]
+}

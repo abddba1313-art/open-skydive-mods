@@ -1,0 +1,30 @@
+{
+ "patches": [
+  {
+   "name": "session 工具类点击允许一次重试（5.2.7z9）",
+   "file": "src/session.mjs",
+   "marker": "patched (5.2.7z9 tool retry)",
+   "repls": [
+    [
+     "  const repeatedClickOrType = repeatedInput(task.history, a) && !canRepeatClick(task, a, config)\n",
+     "  // patched (5.2.7z9 tool retry): Paint/WinUI tool tiles sometimes swallow a\n  // selection click (pending shape consumes it). Allow ONE retry of an identical\n  // click on a tool-like listed control (Button/ListItem/RadioButton); a third\n  // identical click is still blocked. Other repeats keep the original guard.\n  const toolLike =\n    a.name === 'click' &&\n    task.controls &&\n    Object.values(task.controls).some(\n      (c) => c && Math.round(c.x) === a.x && Math.round(c.y) === a.y &&\n        ['Button', 'ListItem', 'RadioButton'].includes(c.role),\n    )\n  const prevSame = task.history.length > 0 && describe(task.history[task.history.length - 1]) === describe(a)\n  const prevPrevSame = task.history.length > 1 && describe(task.history[task.history.length - 2]) === describe(a)\n  const toolRetryAllowed = toolLike && prevSame && !prevPrevSame\n  const repeatedClickOrType =\n    repeatedInput(task.history, a) && !canRepeatClick(task, a, config) && !toolRetryAllowed\n"
+    ],
+    [
+     "      checkModelStep({ goal, revisions, history, before, frame, voice, flow: task.flow }, next, config),",
+     "      checkModelStep({ goal, revisions, history, before, frame, voice, flow: task.flow, controls: task.controls }, next, config),"
+    ]
+   ]
+  },
+  {
+   "name": "chat-vision uiCardMap 带 name/role（5.2.7z9）",
+   "file": "desktop/chat-vision.mjs",
+   "marker": "patched (5.2.7z9 tool retry)",
+   "repls": [
+    [
+     "  for (const c of uiCard) uiCardMap[c.id] = { x: Math.round(c.x), y: Math.round(c.y) }",
+     "  // patched (5.2.7z9 tool retry): carry name/role so session can exempt one\n  // retry of a swallowed tool-tile click from the repeat guard.\n  for (const c of uiCard) uiCardMap[c.id] = { x: Math.round(c.x), y: Math.round(c.y), name: c.name, role: c.role }"
+    ]
+   ]
+  }
+ ]
+}

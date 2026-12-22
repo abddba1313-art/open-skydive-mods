@@ -1,0 +1,19 @@
+{
+ "patches": [
+  {
+   "name": "action-stream 429 配额退避重试（5.2.7z5）",
+   "file": "desktop/action-stream.mjs",
+   "marker": "patched (5.2.7z5 quota retry)",
+   "repls": [
+    [
+     "  let retriedTransient = false\n",
+     "  let retriedTransient = false\n  let quotaRetries = 0\n"
+    ],
+    [
+     "      if (\n        task.reviewing &&",
+     "      // patched (5.2.7z5 quota retry): Bailian token-plan answers 429 when the\n      // allocated quota is momentarily exhausted and self-recovers in ~1-2 min.\n      // Retry the same request twice with backoff instead of failing the task.\n      if (!emitted && res.status === 429 && quotaRetries < 2) {\n        quotaRetries++\n        void discardErrorBody(res)\n        finish()\n        const backoff = Number(process.env.SKYDIVE_QUOTA_RETRY_MS || 20000) * quotaRetries\n        await delay(backoff, signal)\n        return await request(stream)\n      }\n      if (\n        task.reviewing &&"
+    ]
+   ]
+  }
+ ]
+}
