@@ -8,7 +8,7 @@
 
 > **English TL;DR (for upstream PR).** A 12-patch set for Open Skydive 0.6.3 that makes desktop control reliable with both cloud and *local* VLMs behind an OpenAI-compatible proxy (longctx): 1920×1080 screenshots; streamed multi-action batching; halved input settle delays; a persistent WebSocket transport; a same-model risk-guardrail second path that hard-blocks only send/pay/delete; UIA control cards with stable ids so the planner clicks by id instead of guessing pixels; programmatic UIA read-back verification of `done` plus a locator fallback; tolerance for a duplicated `y` end-key in `drag`; a universal seven-clause operating discipline (confirm state before relying on it, visually confirm stateless toggles, read back effects and undo mismatches, reuse known coordinates, re-read state after switching, trust the status-bar entry, commit pending shapes by clicking empty canvas — never Esc); bounded 429 quota backoff; and one bounded retry for swallowed tool-tile clicks. Verified end-to-end: cloud qwen4-max draws a stick-figure robot in Paint (26 steps / 157 s) and a local 16 K-context qwen4-35B-A3B IQ3_S does the same (21 steps / 81 s) and writes a ~100-character Chinese article into WPS Writer (31 s), with UIA read-back confirming the typed text. All patches are idempotent, marker-guarded, and ship with offline regressions (18 + 13 + 3 cases) and byte-exact replay from pristine 0.6.3 sources.
 
-目标安装目录：`C:\Users\user\AppData\Local\Programs\Open Skydive\resources\app`
+目标安装目录：`D:\Open Skydive\resources\app`
 一键重打/检查脚本：本目录 `repatch_open_skydive.py`（`--check` 只检查；不带参数 = 打补丁）
 双击版本：`repatch_open_skydive.bat`（纯 ASCII，`python -I -X utf8 repatch_open_skydive.py %*`）
 

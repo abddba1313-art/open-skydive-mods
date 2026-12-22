@@ -1,7 +1,7 @@
 // Offline regression for patch 11 (5.2.7z5 quota retry): 429 -> backoff -> retry.
 import { pathToFileURL } from 'url'
 process.env.SKYDIVE_QUOTA_RETRY_MS = '50'
-const app = 'C:/Users/user/AppData/Local/Programs/Open Skydive/resources/app'
+const app = 'D:/Open Skydive/resources/app'
 const { requestPlan } = await import(pathToFileURL(app + '/desktop/action-stream.mjs'))
 const sse = (text) => 'data: ' + JSON.stringify({ id: 'x', object: 'chat.completion.chunk', choices: [{ index: 0, delta: { content: text }, finish_reason: null }] }) + '\n\n'
   + 'data: ' + JSON.stringify({ id: 'x', object: 'chat.completion.chunk', choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] }) + '\n\n'

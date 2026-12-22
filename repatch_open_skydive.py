@@ -7,7 +7,7 @@ vision / main）。本脚本幂等检查并重打，可重复运行；未匹配�
 
 用法：
   python -X utf8 repatch_open_skydive.py [--check] [app_dir]
-  app_dir 默认 C:\\Users\\abd\\AppData\\Local\\Programs\\Open Skydive\\resources\\app
+  app_dir 默认 D:\\Open Skydive\\resources\\app
 """
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ import shutil
 import sys
 from pathlib import Path
 
-DEFAULT_APP = Path(r"C:\Users\user\AppData\Local\Programs\Open Skydive\resources\app")
+DEFAULT_APP = Path(r"D:\Open Skydive\resources\app")
 
 PATCHES = [
     {

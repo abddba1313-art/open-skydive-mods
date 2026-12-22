@@ -31,7 +31,7 @@ env.update({
     'SKYDIVE_TIMINGS': '1',
     'SKYDIVE_UI_CARD_URL': 'http://127.0.0.1:8082/desk/card',
 })
-exe = r'C:\Users\user\AppData\Local\Programs\Open Skydive\Open Skydive.exe'
+exe = r'D:\Open Skydive\Open Skydive.exe'
 out = open(os.path.join(r'D:\OpenSkydive_dl', logname), 'wb')
-p = subprocess.Popen([exe, '--remote-debugging-port=9333'], env=env, stdout=out, stderr=subprocess.STDOUT, cwd=r'C:\Users\user\AppData\Local\Programs\Open Skydive')
+p = subprocess.Popen([exe, '--remote-debugging-port=9333'], env=env, stdout=out, stderr=subprocess.STDOUT, cwd=r'D:\Open Skydive')
 print('launched', p.pid, 'model', model)

@@ -4,7 +4,7 @@
 // 5.2.7y: second path is a HARD-BLOCK RISK GUARD only. It sees proposedActions and returns {allow, reason};
 // allow=false (send message / pay / delete) blocks the whole batch with an error and reports the reason;
 // every other action passes unchanged (no review, no localization check, no replan).
-const mod = await import('file:///C:/Users/user/AppData/Local/Programs/Open%20Skydive/resources/app/desktop/chat-vision.mjs')
+const mod = await import('file:///D:/Open%20Skydive/resources/app/desktop/chat-vision.mjs')
 const { planChatVision } = mod
 const IMG = 'data:image/png;base64,AAAA'
 const provider = { chatUrl: 'http://127.0.0.1:8082/v1/chat/completions', chatKey: 'k', model: 'deepseek-flash' }

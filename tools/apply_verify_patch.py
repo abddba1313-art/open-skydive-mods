@@ -7,7 +7,7 @@ import shutil
 import sys
 from pathlib import Path
 
-APP = Path(r"C:\Users\user\AppData\Local\Programs\Open Skydive\resources\app")
+APP = Path(r"D:\Open Skydive\resources\app")
 OUT_JSON = Path(r"D:\OpenSkydive_dl\open-skydive-mods\repatch_02_verify_path.json")
 MARKER = "patched (5.2.7 verify path)"
 

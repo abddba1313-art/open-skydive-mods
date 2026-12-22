@@ -31,7 +31,7 @@ process.env.SKYDIVE_UI_CARD_URL = `http://127.0.0.1:${port}/card`
 process.env.SKYDIVE_DRAW_URL = `http://127.0.0.1:${port}/draw`
 process.env.SKYDIVE_DESK_VERIFY = 'off'
 
-const mod = await import('file:///C:/Users/user/AppData/Local/Programs/Open%20Skydive/resources/app/desktop/chat-vision.mjs')
+const mod = await import('file:///D:/Open%20Skydive/resources/app/desktop/chat-vision.mjs')
 const { planChatVision } = mod
 const IMG = 'data:image/png;base64,AAAA'
 const provider = { chatUrl: 'http://127.0.0.1:8082/v1/chat/completions', chatKey: 'k', model: 'deepseek-flash' }
