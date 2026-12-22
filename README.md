@@ -234,4 +234,12 @@ python -I -X utf8 repatch_open_skydive.py --check <app_dir>  :: 对指定目录�
 - 注入式语音测试的坑（harness 侧，非 app bug）：WebAudio 节点须挂 window 引用否则被回收 → track ended → `media.mjs track.onended → mic false` 静默关麦；合成流须 16 kHz 且 WAV 后接静音循环才能触发 VAD endpoint。
 - 停机交接：8082/8084/9333/8086 曾全停交用户手动；用户自启 8080(24892)+8082(29228)；8082→8080 探针 OK。
 
-详细文档：`D:\Strata\longctx-proxy-2.9\longctx-文档总汇.md` §9.50–9.72。
+## 二十、语音稳健性补丁 14/15/16（5.2.7z11/z12，2026-12-22 晚）
+
+- **补丁 14（`repatch_10_mic_frame.json`，`ui/media.mjs`）**：`audioWorklet.addModule` 失败会直接断麦 → try/catch 回退 `ScriptProcessorNode(4096)`，麦克风管线不再因 worklet 加载失败而死。
+- **补丁 15（同 JSON，`desktop/visual-stream.mjs`）**：截图帧龄上限 120 ms→600 ms、read 重试 2→4 次；治"屏幕帧已过期，请重新下令"（提交瞬间前台闪变即拒动作）。输入后屏障（`after=`）不变，不会拿输入前旧帧。
+- **补丁 16（`repatch_11_verdict_timeout.json`，`desktop/main.mjs`）**：语音判定模型往返加 3.5 s 上限（Promise.race），超时/抛错回 null → 走补丁 13 的完整最终语句兜底；治本地模型思考 10–20 s 导致判定 abort→"指令不完整"丢指令。
+- 回归 18+13+3 全过；repatch 重放与现网逐字一致；`--check` ALL OK。
+- **任务中插话（barge-in）现状**：能打断任务但是否接管提交尚未验证成功；复测受背景任务过快结束/模型瞬断干扰。速度=适中（fastDecision 关）时语音不走判定模型、直接提交，是插话的推荐配置；fast 档依赖补丁 16 兜底。验证日志 `local-barge-drive1..5.log`。
+
+详细文档：`D:\Strata\longctx-proxy-2.9\longctx-文档总汇.md` §9.50–9.73。

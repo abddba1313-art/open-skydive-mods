@@ -1441,11 +1441,25 @@ const turns = new SpeechTurns({
         task: task === session.task ? task : null,
         phase: session.state.phase,
       })
-      const result = await decideSpeech(fastDecider, input, signal, activity)
-      const route = routeSpeech(result, {
-        justOpened: openedAgo <= 8000,
-        explicitRevision: final && !!task && /^(?:改口\s*[:：]?\s*\S|revise\s*[:：]\s*\S)/i.test(text),
-      })
+      // patched (5.2.7z12 verdict timeout): local/weak decision models think 10-20 s;
+      // an aborted/thrown verdict made check() report "incomplete" and drop the
+      // utterance. Cap the verdict round-trip at 3.5 s and fall through to the
+      // 5.2.7z10 complete-final fallback instead of losing the command.
+      let verdict = null
+      try {
+        verdict = await Promise.race([
+          decideSpeech(fastDecider, input, signal, activity),
+          new Promise((resolve) => setTimeout(() => resolve(null), 3500)),
+        ])
+      } catch {
+        verdict = null
+      }
+      const route = verdict
+        ? routeSpeech(verdict, {
+            justOpened: openedAgo <= 8000,
+            explicitRevision: final && !!task && /^(?:改口\s*[:：]?\s*\S|revise\s*[:：]\s*\S)/i.test(text),
+          })
+        : 'unknown'
       if (['revise', 'pause', 'stop', 'resume'].includes(route) && (!task || task !== session.task))
         return 'unknown'
       if (route === 'resume' && session.state.phase !== 'paused') return 'unknown'

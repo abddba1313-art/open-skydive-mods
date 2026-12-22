@@ -1,0 +1,15 @@
+{
+ "patches": [
+  {
+   "name": "main 语音判定 3.5s 上限+超时兜底（5.2.7z12）",
+   "file": "desktop/main.mjs",
+   "marker": "patched (5.2.7z12 verdict timeout)",
+   "repls": [
+    [
+     "      const result = await decideSpeech(fastDecider, input, signal, activity)\n      const route = routeSpeech(result, {\n        justOpened: openedAgo <= 8000,\n        explicitRevision: final && !!task && /^(?:改口\\s*[:：]?\\s*\\S|revise\\s*[:：]\\s*\\S)/i.test(text),\n      })",
+     "      // patched (5.2.7z12 verdict timeout): local/weak decision models think 10-20 s;\n      // an aborted/thrown verdict made check() report \"incomplete\" and drop the\n      // utterance. Cap the verdict round-trip at 3.5 s and fall through to the\n      // 5.2.7z10 complete-final fallback instead of losing the command.\n      let verdict = null\n      try {\n        verdict = await Promise.race([\n          decideSpeech(fastDecider, input, signal, activity),\n          new Promise((resolve) => setTimeout(() => resolve(null), 3500)),\n        ])\n      } catch {\n        verdict = null\n      }\n      const route = verdict\n        ? routeSpeech(verdict, {\n            justOpened: openedAgo <= 8000,\n            explicitRevision: final && !!task && /^(?:改口\\s*[:：]?\\s*\\S|revise\\s*[:：]\\s*\\S)/i.test(text),\n          })\n        : 'unknown'"
+    ]
+   ]
+  }
+ ]
+}
