@@ -242,4 +242,11 @@ python -I -X utf8 repatch_open_skydive.py --check <app_dir>  :: 对指定目录�
 - 回归 18+13+3 全过；repatch 重放与现网逐字一致；`--check` ALL OK。
 - **任务中插话（barge-in）现状**：能打断任务但是否接管提交尚未验证成功；复测受背景任务过快结束/模型瞬断干扰。速度=适中（fastDecision 关）时语音不走判定模型、直接提交，是插话的推荐配置；fast 档依赖补丁 16 兜底。验证日志 `local-barge-drive1..5.log`。
 
-详细文档：`D:\Strata\longctx-proxy-2.9\longctx-文档总汇.md` §9.50–9.73。
+## 二十一、补丁 17：治"话说一半就执行"（5.2.7z13，2026-12-22 深夜）
+
+- 根因：VAD/endpoint 静音阈值太短（minSilence 0.45/0.6 s、endpointSilence 0.4/0.55 s），说话稍一停顿就切出"半句 final"；补丁 13 兜底把半句当完整指令提交执行。设置里边说边规划/逐句执行均关，排除该特性。
+- 修法（`repatch_12_endpoint_patience.json`）：① `desktop/speech.mjs` 静音阈值放宽到 0.9/1.1 s（VAD 与 endpoint 同步）；② `desktop/duplex.mjs` 最终句若**不含任何动作动词**（打开/画/输入/点击/…open/click/type/…）视为未说完，挂 prefix 等待后续拼接，不提交。
+- 回归 18+13+3 全过；repatch 重放与现网逐字一致；`--check` ALL OK；快照 speech/duplex 同步。
+- 代价：停顿容忍变长，指令响应比原来慢约 0.5 s；连续语速不受影响。
+
+详细文档：`D:\Strata\longctx-proxy-2.9\longctx-文档总汇.md` §9.50–9.74。

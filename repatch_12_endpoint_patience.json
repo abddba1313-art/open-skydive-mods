@@ -1,0 +1,30 @@
+{
+ "patches": [
+  {
+   "name": "speech VAD/endpoint 静音阈值放宽（5.2.7z13）",
+   "file": "desktop/speech.mjs",
+   "marker": "patched (5.2.7z13 endpoint patience)",
+   "repls": [
+    [
+     "export function endpointSilence(speed) {\n  return speed === 'fast' ? 0.4 : 0.55\n}",
+     "export function endpointSilence(speed) {\n  // patched (5.2.7z13 endpoint patience): 0.4/0.55 s cut sentences at brief\n  // hesitations, so half utterances committed and executed. Wait longer.\n  return speed === 'fast' ? 0.9 : 1.1\n}"
+    ],
+    [
+     "          minSilenceDuration: speed === 'fast' ? 0.45 : 0.6,",
+     "          minSilenceDuration: speed === 'fast' ? 0.9 : 1.1,"
+    ]
+   ]
+  },
+  {
+   "name": "duplex 无动词最终句视为未说完等待拼接（5.2.7z13）",
+   "file": "desktop/duplex.mjs",
+   "marker": "patched (5.2.7z13 half-utterance gate)",
+   "repls": [
+    [
+     "    const waitingRepair = turn.flow ? turn.flow.awaitingReplacement(text) : awaitingReplacement(text)\n    if (waitingRepair || (turn.draft && unfinished(text))) {",
+     "    const waitingRepair = turn.flow ? turn.flow.awaitingReplacement(text) : awaitingReplacement(text)\n    // patched (5.2.7z13 half-utterance gate): an ASR endpoint can fire at a brief\n    // hesitation; a final without any command verb is not a complete instruction.\n    // Hold it as a prefix and concatenate the continuation instead of executing half.\n    const verblessFinal =\n      final &&\n      turn.assess &&\n      !localControl(text) &&\n      !cancelled(text) &&\n      !/打开|启动|画|绘|输入|键入|写|填写|点击|点一下|单击|双击|右击|拖动|拖拽|滚动|保存|另存|发送|搜索|查找|计算|切换|选择|选中|关闭|退出|复制|粘贴|删除|新建|创建|播放|暂停|继续|停止|open|click|type|write|draw|search|save|send|scroll|drag|select|switch|close|copy|paste|delete|create|play|pause|stop|resume|calculate/i.test(text)\n    if (waitingRepair || (turn.draft && unfinished(text)) || verblessFinal) {"
+    ]
+   ]
+  }
+ ]
+}
